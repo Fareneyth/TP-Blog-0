@@ -1,25 +1,11 @@
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: relais-data
-  namespace: dewi
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: relais-local
-  resources:
-    requests:
-      storage: 1Gi
----
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: relais-db
   namespace: dewi
 spec:
+  serviceName: db
   replicas: 1
-  strategy:
-    type: Recreate
   selector:
     matchLabels:
       app: relais-db
@@ -62,12 +48,18 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 5
           volumeMounts:
-            - name: data
+            - name: relais-data
               mountPath: /var/lib/postgresql/data
-      volumes:
-        - name: data
-          persistentVolumeClaim:
-            claimName: relais-data
+  volumeClaimTemplates:
+    - metadata:
+        name: relais-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: relais-local
+        resources:
+          requests:
+            storage: 1Gi
 ---
 apiVersion: v1
 kind: Service
